@@ -1,0 +1,4 @@
+/work/
+*.gguf
+*.safetensors
+.DS_Store
