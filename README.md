@@ -1,6 +1,6 @@
 # hex-nepali
 
-Dictate Nepali mixed with English in [Hex](https://github.com/anomalyco/hex), on your own
+Dictate Nepanglish (Nepali mixed with English) in [Hex](https://github.com/anomalyco/hex), on your own
 computer, and get Romanized Nepali:
 
 | | |
@@ -10,13 +10,32 @@ computer, and get Romanized Nepali:
 
 There are two parts:
 
-- `scripts/convert.sh` converts AI Lab's
-  [Nepali-English Whisper model](https://huggingface.co/ailabpvtltd/whisper-large-v3-turbo-nepali-english-codemix-asr)
-  to a GGUF file that Hex can import.
+- `scripts/convert.sh` converts one of AI Lab's two Nepali-English speech models to a GGUF file that
+  Hex can import.
 - `hex/romanize.ts` is a Hex transform that turns Devanagari into casual Roman spelling and
   leaves English alone. Skip it if you want Devanagari.
 
 Tested with Hex 3.9.1 on an Apple Silicon Mac.
+
+## Choose a model
+
+| | `turbo` | `sravaani` |
+|---|---|---|
+| Original | [Whisper large-v3-turbo](https://huggingface.co/ailabpvtltd/whisper-large-v3-turbo-nepali-english-codemix-asr) | [SraVaani](https://huggingface.co/ailabpvtltd/sravaani-nepali-english-codemix-asr) |
+| Size in Hex | 886 MB | 524 MB |
+| Word errors, AI Lab's test (original model) | 16.4% | 16.3% |
+| On English words | **14.8%** | 18.8% |
+| On Nepali words | 17.0% | **15.3%** |
+| Word errors, our small test (converted model) | 31.1% | 29.4% |
+| Time for our 33 clips, M4 Pro | 30 s | **6 s** |
+
+Pick `turbo` if you use a lot of English, and `sravaani` if you speak mostly Nepali or want text
+sooner. You can import both and swap between them.
+
+Our test is 33 mixed clips (714 words) from the test split of
+[saileshbro/nepali-cs-asr](https://huggingface.co/datasets/saileshbro/nepali-cs-asr). They are
+YouTube lectures from only two channels, most of them full of math, so it is too small to say which
+model is more accurate. Many of the errors are numbers and symbols written another way.
 
 ## Set up
 
@@ -26,16 +45,17 @@ You need [uv](https://docs.astral.sh/uv/), git, the Xcode Command Line Tools, an
 free space.
 
 ```sh
-./scripts/convert.sh
+./scripts/convert.sh turbo     # or: ./scripts/convert.sh sravaani
 ```
 
-The result is an 886 MB file in `work/`. You can delete `work/` after the next step, because Hex
+The result is a GGUF file in `work/`. You can delete `work/` after the next step, because Hex
 keeps its own copy.
 
 ### 2. Import it into Hex
 
 ```sh
-hex model import work/nepali-english-whisper-turbo-Q8_0.gguf --name "Nepali-English Whisper turbo"
+hex model import work/nepali-english-whisper-turbo-Q8_0.gguf --name "Nepanglish Whisper turbo"
+# or: hex model import work/nepali-english-sravaani-Q8_0.gguf --name "Nepanglish SraVaani"
 hex model use custom-<id> --language ne   # the id that import printed
 ```
 
@@ -74,17 +94,16 @@ Run the tests with `npm test` (Node 22.18 or later).
 
 ## Limits
 
-- The model writes lowercase English, no punctuation, and numbers as words.
-- Hex can't show live words while you speak with a Whisper model. Text appears when you stop.
+- Both models write lowercase English, no punctuation, and numbers as words.
+- Hex can't show live words while you speak with either model. Text appears when you stop.
 - The romanizer uses rules and a short exception list, so some words will look odd.
 
 ## Credit
 
 The speech recognition is the work of Jeevan Neupane, Janardan Bhetwal, Kshitiz Paudel, Anup Aryal,
 and Bipin Bashyal at [AI Lab Pvt. Ltd.](https://ailab.com.np/), Nepal. They collected the data and
-trained the
-[model](https://huggingface.co/ailabpvtltd/whisper-large-v3-turbo-nepali-english-codemix-asr). This
-repository only converts it for Hex and romanizes its output. If you use the model, cite them:
+trained both models. This repository only converts them for Hex and romanizes their output. If you
+use either model, cite them:
 
 ```bibtex
 @misc{neupane2026codemix,
@@ -97,14 +116,14 @@ repository only converts it for Hex and romanizes its output. If you use the mod
 
 Their training data includes [OpenSLR 54](https://openslr.org/54/) (CC BY-SA 4.0) and
 [saileshbro/nepali-cs-asr](https://huggingface.co/datasets/saileshbro/nepali-cs-asr) (CC BY-NC 4.0).
-The base model is OpenAI's
-[Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MIT). The conversion
-uses [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp).
+The base models are OpenAI's
+[Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MIT) and ARTPARK-IISc's
+[SraVaani-1.0](https://huggingface.co/ARTPARK-IISc/SraVaani-1.0). The conversion uses [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp).
 
 ## Licenses
 
-The code here is [MIT](LICENSE). The model is not part of this repository. It is licensed
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the model and files converted
-from it are for non-commercial use only.
+The code here is [MIT](LICENSE). The models are not part of this repository. They are licensed
+[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the models and files converted
+from them are for non-commercial use only.
 
 This project is not affiliated with Hex or AI Lab.
