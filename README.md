@@ -78,12 +78,33 @@ Run the tests with `npm test` (Node 22.18 or later).
 - Hex can't show live words while you speak with a Whisper model. Text appears when you stop.
 - The romanizer uses rules and a short exception list, so some words will look odd.
 
-## Licenses and credit
+## Credit
 
-The code here is [MIT](LICENSE). The model is not part of this repository. It is by
-[AI Lab Pvt. Ltd.](https://ailab.com.np/), Nepal, and licensed
+The speech recognition is the work of Jeevan Neupane, Janardan Bhetwal, Kshitiz Paudel, Anup Aryal,
+and Bipin Bashyal at [AI Lab Pvt. Ltd.](https://ailab.com.np/), Nepal. They collected the data and
+trained the
+[model](https://huggingface.co/ailabpvtltd/whisper-large-v3-turbo-nepali-english-codemix-asr). This
+repository only converts it for Hex and romanizes its output. If you use the model, cite them:
+
+```bibtex
+@misc{neupane2026codemix,
+  title  = {Nepali--English Code-Mixed Speech Recognition: From Data Collection to Fine-Tuning Speech Foundation Models},
+  author = {Neupane, Jeevan and Bhetwal, Janardan and Paudel, Kshitiz and Aryal, Anup and Bashyal, Bipin},
+  year   = {2026},
+  note   = {AI Lab Pvt. Ltd., manuscript in preparation}
+}
+```
+
+Their training data includes [OpenSLR 54](https://openslr.org/54/) (CC BY-SA 4.0) and
+[saileshbro/nepali-cs-asr](https://huggingface.co/datasets/saileshbro/nepali-cs-asr) (CC BY-NC 4.0).
+The base model is OpenAI's
+[Whisper large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) (MIT). The conversion
+uses [transcribe.cpp](https://github.com/anomalyco/transcribe.cpp).
+
+## Licenses
+
+The code here is [MIT](LICENSE). The model is not part of this repository. It is licensed
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the model and files converted
-from it are for non-commercial use only. The conversion uses
-[transcribe.cpp](https://github.com/anomalyco/transcribe.cpp).
+from it are for non-commercial use only.
 
 This project is not affiliated with Hex or AI Lab.
