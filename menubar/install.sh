@@ -26,6 +26,7 @@ case ${1:-} in
   --uninstall)
     stop
     rm -f "$plist" "$folder/HexLanguage"
+    defaults delete HexLanguage 2>/dev/null || true # where the pill was dragged to
     rmdir "$folder" 2>/dev/null || true
     echo "Removed the language pill."
     exit 0
