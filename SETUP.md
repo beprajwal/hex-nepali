@@ -1,12 +1,15 @@
 # Setup guide for coding agents
 
-You are setting up Nepanglish (Nepali mixed with English) dictation in Hex on the user's Mac. Do the
-steps in order. Each one is safe to run again. Stop and tell the user if a check fails.
+You are setting up Nepanglish (Nepali mixed with English) dictation in Hex on the user's Mac,
+Linux, or Windows computer. Do the steps in order. Each one is safe to run again. Stop and tell the
+user if a check fails.
 
 Rules:
 
 - Don't overwrite the user's Hex config or transforms. Merge into them.
 - Ask before installing anything that isn't listed here.
+- On Windows, use PowerShell, and write `curl.exe` instead of `curl`. Hex's config folder is
+  `~/.config/hex` on every OS.
 - Hex can only transcribe one thing at a time. Don't switch models while the user is dictating.
 
 ## 1. Ask the user
@@ -16,7 +19,8 @@ Rules:
   `sravaani` for mostly Nepali.
 - **Romanized or Devanagari?** Skip step 4 for Devanagari.
 - **Do they want to swap with English?** Skip step 5 if not.
-- **Do they want the on-screen pill that shows the language?** Skip step 6 if not.
+- **On a Mac, do they want the on-screen pill that shows the language?** Skip step 6 if not, and on
+  Linux and Windows.
 
 Tell them the models are for non-commercial use only (CC BY-NC 4.0, by AI Lab Pvt. Ltd., Nepal).
 
@@ -26,10 +30,21 @@ Tell them the models are for non-commercial use only (CC BY-NC 4.0, by AI Lab Pv
 hex --version && hex status
 ```
 
-This guide was tested with Hex 3.9.1 on Apple Silicon. If Hex is missing, ask the user before running
-`brew install --cask anomalyco/tap/hex`, then `hex start`. The user has to finish Hex's first run and
-allow the microphone and Accessibility permissions themselves. `hex status` shows `Permissions  ready`
-when that is done.
+This guide was tested with Hex 3.9.1 on an Apple Silicon Mac, and on Ubuntu 24.04 without a microphone.
+It has not been tested on Windows. If Hex is missing, ask the user before installing it:
+
+- Mac (Apple Silicon): `brew install --cask anomalyco/tap/hex`
+- Linux: `curl -fsSL https://anoma.ly/hex/install-linux.sh | sh`, or a package from
+  https://github.com/anomalyco/hex#downloads
+- Windows: the installer at https://anoma.ly/hex/download/windows-x64-setup (or
+  `windows-arm64-setup`). Open a new terminal afterwards so that `hex` is found.
+
+Then run `hex start`. The user has to finish Hex's first run and
+allow the microphone themselves, and Accessibility on a Mac. On a Mac, `hex status` shows
+`Permissions  ready` when that is done.
+
+On Linux without a Vulkan driver, and on Windows ARM64, Hex runs models on the CPU. Suggest `sravaani`
+there.
 
 ## 3. Get the model
 
@@ -52,6 +67,7 @@ Download the chosen model. If one source fails, use the other; the files are ide
 ```sh
 curl -fL -o FILE URL
 shasum -a 256 FILE          # must match the table; don't import it if it doesn't
+                            # Linux: sha256sum FILE, Windows: Get-FileHash FILE
 hex model import FILE --name "NAME"
 hex model use HEX_ID --language ne
 ```
@@ -64,7 +80,7 @@ If `~/.config/hex/hex.config.ts` doesn't exist:
 
 ```sh
 hex commands init
-cp hex/romanize.ts hex/hex.config.ts ~/.config/hex/
+cp hex/romanize.ts hex/hex.config.ts ~/.config/hex/   # PowerShell: put a comma between the two files
 ```
 
 If it exists, read it first. Copy only `hex/romanize.ts`, and add the import and the `romanize-nepali`
@@ -78,6 +94,8 @@ hex settings set dictation_processing.default_mode "$(hex settings get dictation
   jq -c '.transformations = ((.transformations // []) - ["romanize-nepali"] + ["romanize-nepali"])')"
 ```
 
+Without `jq`, or on Windows, ask the user to select **Romanize Nepali** in Hex's Output pane instead.
+
 ## 5. Add a shortcut to swap with English
 
 `hex model install` also switches to the model it downloads, so switch back to Nepali after it.
@@ -88,10 +106,17 @@ hex model install parakeet_unified_en                     # only if not; 731 MB
 hex model use HEX_ID --language ne
 hex labs on model-switch-shortcut
 hex settings set model_switch_other '{"model":"parakeet_unified_en","language":"en"}'
-hex settings set model_switch_hotkey control+command+n    # ask first if they already have one set
+hex settings set model_switch_hotkey control+command+n    # Mac; ask first if they already have one set
+hex settings set model_switch_hotkey control+alt+n        # Linux and Windows instead
 ```
 
-## 6. Add the language pill
+- PowerShell can drop the quotes in the `model_switch_other` command. Check with
+  `hex settings get model_switch_other`. If it isn't set, ask the user to pick the other model in Hex
+  under Labs › Model switch shortcut.
+- On Wayland the desktop decides whether Hex gets the key. If it doesn't, help the user bind a key to
+  `hex model switch` in their desktop's keyboard settings.
+
+## 6. Add the language pill (Mac only)
 
 It needs the Xcode Command Line Tools. If `xcode-select -p` fails, ask the user to run
 `xcode-select --install`.
@@ -110,6 +135,7 @@ hex model switch    # if you did step 5: swaps to English; run it again to swap 
 Ask the user to dictate a mixed sentence into any text field, such as "maile hijo meeting ma bhaneko
 thiye". Then tell them:
 
-- Control+Command+N swaps between Nepali and English.
-- Clicking the pill shows every model, and dragging it moves it.
-- To undo: `./menubar/install.sh --uninstall`, then pick another model in Hex.
+- The step 5 shortcut swaps between Nepali and English.
+- On a Mac, clicking the pill shows every model, and dragging it moves it. On Linux and Windows, Hex's
+  tray menu lists the models.
+- To undo: pick another model in Hex, and on a Mac run `./menubar/install.sh --uninstall`.

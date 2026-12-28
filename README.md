@@ -14,9 +14,18 @@ There are three parts:
   GitHub or Hugging Face.
 - `hex/romanize.ts` is a Hex transform that turns Devanagari into casual Roman spelling and
   leaves English alone. Skip it if you want Devanagari.
-- `menubar/` is an optional pill at the top of the screen that shows which language is on.
+- `menubar/` is an optional pill at the top of the screen that shows which language is on (Mac only).
 
-Tested with Hex 3.9.1 on an Apple Silicon Mac.
+| | Mac (Apple Silicon) | Linux | Windows |
+|---|---|---|---|
+| Models | yes | yes | yes |
+| Romanizer | yes | yes | yes |
+| Shortcut to swap with English | yes | yes | yes |
+| Language pill | yes | no, use Hex's tray menu | no, use Hex's tray menu |
+| Tested by us | everything, in daily use | setup and transcribing a file on Ubuntu 24.04 ARM64, not live dictation | not yet |
+
+The Mac comes first here. Linux and Windows use the same models and the same `hex` commands. If
+something doesn't work there, please [open an issue](https://github.com/beprajwal/hex-nepali/issues).
 
 ## Choose a model
 
@@ -41,16 +50,29 @@ model is more accurate. Many of the errors are numbers and symbols written anoth
 ## Set up
 
 The easy way: give this prompt to your coding agent (Claude Code, Codex, or another one that can run
-commands on your Mac).
+commands on your computer).
 
 ```
-Set up Nepanglish dictation in Hex on my Mac following:
+Set up Nepanglish dictation in Hex on my computer following:
 https://github.com/beprajwal/hex-nepali/blob/main/SETUP.md
 ```
 
 Or do it yourself:
 
-You need a Mac with Hex and its `hex` command.
+### 0. Install Hex
+
+| | |
+|---|---|
+| Mac | `brew install --cask anomalyco/tap/hex` |
+| Linux | `curl -fsSL https://anoma.ly/hex/install-linux.sh \| sh`, or a [.deb, .rpm, AUR, or Nix package](https://github.com/anomalyco/hex#downloads) |
+| Windows | the [x64](https://anoma.ly/hex/download/windows-x64-setup) or [ARM64](https://anoma.ly/hex/download/windows-arm64-setup) installer |
+
+Open Hex once and finish its first run. The commands below work in a Mac or Linux terminal and in
+Windows PowerShell, except where it says otherwise. In Windows PowerShell, type `curl.exe` instead of
+`curl`.
+
+Hex uses the GPU on a Mac, and on Linux and Windows x64 with a Vulkan driver. Without one, and on
+Windows ARM64, it uses the CPU. `sravaani` is the better choice there because it is much lighter.
 
 ### 1. Get this repository and a model
 
@@ -107,6 +129,9 @@ cp hex/romanize.ts hex/hex.config.ts ~/.config/hex/
 hex commands check
 ```
 
+The folder is `~/.config/hex` on Windows too, and `cp` takes a comma between the files there:
+`cp hex/romanize.ts, hex/hex.config.ts ~/.config/hex/`.
+
 If you already have transforms, copy only `romanize.ts` and add the `romanize-nepali` entry from
 `hex/hex.config.ts` to your config.
 
@@ -114,16 +139,21 @@ Then select **Romanize Nepali** in Hex's Output pane.
 
 ### 4. Optional: a shortcut to swap with English
 
-This makes Control+Command+N swap between Nepali and Parakeet English. Parakeet must already be
-downloaded.
+This makes one shortcut swap between Nepali and Parakeet English. Parakeet must already be downloaded.
 
 ```sh
 hex labs on model-switch-shortcut
 hex settings set model_switch_other '{"model":"parakeet_unified_en","language":"en"}'
-hex settings set model_switch_hotkey control+command+n
+hex settings set model_switch_hotkey control+command+n    # Mac
+hex settings set model_switch_hotkey control+alt+n        # Linux and Windows
 ```
 
-### 5. Optional: see which language is on
+- **Windows:** PowerShell can drop the quotes in the second command. If it fails, pick the other model
+  in Hex under Labs › Model switch shortcut.
+- **Linux on Wayland:** your desktop decides whether Hex gets the key. If it doesn't, bind a key to
+  `hex model switch` in your desktop's keyboard settings.
+
+### 5. Optional, Mac only: see which language is on
 
 A small pill at the top of the screen shows the current dictation language: a red **ने** for Nepali
 and a blue **EN** for English. It changes once the new model has loaded.
@@ -147,6 +177,9 @@ To stop it until the next login, choose **Quit**. To remove it:
 ```sh
 ./menubar/install.sh --uninstall
 ```
+
+On Linux and Windows, Hex's tray menu shows the model that is on and lets you pick another. So does
+`hex status`.
 
 ## Convert a model yourself
 
