@@ -8,12 +8,13 @@ computer, and get Romanized Nepali:
 | The model writes | मैले हिजो meeting मा भनेको थिएँ यो काम आज सक्नुपर्छ |
 | Hex pastes | maile hijo meeting ma bhaneko thiye yo kaam aaja saknuparcha |
 
-There are two parts:
+There are three parts:
 
 - `scripts/convert.sh` converts one of AI Lab's two Nepali-English speech models to a GGUF file that
   Hex can import.
 - `hex/romanize.ts` is a Hex transform that turns Devanagari into casual Roman spelling and
   leaves English alone. Skip it if you want Devanagari.
+- `menubar/` is an optional pill at the top of the screen that shows which language is on.
 
 Tested with Hex 3.9.1 on an Apple Silicon Mac.
 
@@ -83,6 +84,26 @@ downloaded.
 hex labs on model-switch-shortcut
 hex settings set model_switch_other '{"model":"parakeet_unified_en","language":"en"}'
 hex settings set model_switch_hotkey control+command+n
+```
+
+### 5. Optional: see which language is on
+
+A small pill at the top of the screen shows the current dictation language: a red **ने** for Nepali
+and a blue **EN** for English. It changes once the new model has loaded.
+
+```sh
+xcode-select --install       # only if you don't have the Command Line Tools
+./menubar/install.sh
+```
+
+This builds the pill from `menubar/HexLanguage.swift`, starts it, and starts it again at every
+login. It sits left of the notch, or in the middle of the menu bar on a screen without one. Click it
+for the model's full name and **Swap Model**, which needs step 4.
+
+To stop it until the next login, choose **Quit**. To remove it:
+
+```sh
+./menubar/install.sh --uninstall
 ```
 
 ## Change a spelling
