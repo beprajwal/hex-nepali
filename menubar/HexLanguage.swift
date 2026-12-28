@@ -2,9 +2,17 @@
 // Install with ./menubar/install.sh
 import AppKit
 
-struct Selection: Decodable, Equatable { let model: String; let language: String }
-struct Settings: Decodable { let transcription: Selection }
-struct Model: Decodable { let id: String; let name: String }
+struct Selection: Codable, Equatable { let model: String; let language: String }
+struct Settings: Decodable {
+    let transcription: Selection
+    let transcription_recents: [Selection]?
+}
+struct Model: Decodable {
+    let id: String
+    let name: String
+    let languages: [String]
+    let installed: Bool
+}
 struct ModelList: Decodable { let models: [Model] }
 
 let settingsFile = FileManager.default.homeDirectoryForCurrentUser
@@ -13,7 +21,7 @@ let hexPath = ["/opt/homebrew/bin/hex", "/usr/local/bin/hex"]
     .first { FileManager.default.isExecutableFile(atPath: $0) }
 
 /// Runs the hex command off the main thread and hands its output back on it.
-func hex(_ arguments: [String], then done: @escaping (Data) -> Void = { _ in }) {
+func hex(_ arguments: [String], then done: @escaping (Data, Bool) -> Void = { _, _ in }) {
     guard let hexPath else { return }
     DispatchQueue.global().async {
         let process = Process()
@@ -25,13 +33,14 @@ func hex(_ arguments: [String], then done: @escaping (Data) -> Void = { _ in }) 
         guard (try? process.run()) != nil else { return }
         let data = output.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        DispatchQueue.main.async { done(data) }
+        DispatchQueue.main.async { done(data, process.terminationStatus == 0) }
     }
 }
 
-/// A colored pill that opens the menu when clicked.
+/// A colored pill that calls `onClick`.
 final class Pill: NSView {
     let label = NSTextField(labelWithString: "?")
+    var onClick: () -> Void = {}
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -51,29 +60,20 @@ final class Pill: NSView {
 
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 
-    override func mouseDown(with event: NSEvent) {
-        if let menu { NSMenu.popUpContextMenu(menu, with: event, for: self) }
-    }
+    override func mouseDown(with _: NSEvent) { onClick() }
 }
 
 final class App: NSObject, NSApplicationDelegate {
     let pill = Pill(frame: NSRect(x: 0, y: 0, width: 36, height: 20))
     let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 36, height: 20),
                         styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-    let modelRow = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     var current: Selection?
+    var recents: [Selection] = []
+    var models: [Model] = []
     var modified: Date?
 
     func applicationDidFinishLaunching(_: Notification) {
-        let menu = NSMenu()
-        menu.addItem(modelRow)
-        menu.addItem(.separator())
-        let swap = NSMenuItem(title: "Swap Model", action: #selector(swapModel), keyEquivalent: "")
-        swap.target = self
-        menu.addItem(swap)
-        menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate), keyEquivalent: ""))
-        pill.menu = menu
-
+        pill.onClick = { [weak self] in self?.openMenu() }
         panel.contentView = pill
         panel.isOpaque = false
         panel.backgroundColor = .clear
@@ -106,30 +106,93 @@ final class App: NSObject, NSApplicationDelegate {
         let date = (try? FileManager.default.attributesOfItem(atPath: settingsFile.path))?[.modificationDate] as? Date
         guard let date, date != modified,
               let data = try? Data(contentsOf: settingsFile),
-              let selection = try? JSONDecoder().decode(Settings.self, from: data).transcription
+              let settings = try? JSONDecoder().decode(Settings.self, from: data)
         else { return }
         modified = date
-        guard selection != current else { return }
-        current = selection
-        let nepali = selection.language == "ne"
-        pill.label.stringValue = nepali ? "ने" : selection.language.uppercased()
-        pill.layer?.backgroundColor = (nepali ? NSColor.systemRed : .systemBlue).cgColor
-        show(name: selection.model)
-        hex(["model", "list", "--json"]) { [weak self] data in
-            guard self?.current == selection,
-                  let list = try? JSONDecoder().decode(ModelList.self, from: data),
-                  let model = list.models.first(where: { $0.id == selection.model })
-            else { return }
-            self?.show(name: model.name)
+        recents = settings.transcription_recents ?? []
+        guard settings.transcription != current else { return }
+        current = settings.transcription
+        draw()
+        loadModels()
+    }
+
+    func loadModels(then done: @escaping () -> Void = {}) {
+        hex(["model", "list", "--json"]) { [weak self] data, _ in
+            guard let self else { return }
+            if let list = try? JSONDecoder().decode(ModelList.self, from: data) {
+                models = list.models.filter(\.installed)
+                draw()
+            }
+            done()
         }
     }
 
-    func show(name: String) {
-        modelRow.title = name
-        pill.toolTip = "Hex: \(name)"
+    /// The language a model is used in: the one it runs in now, the last one, or Nepali for an
+    /// imported model that knows it. Nil leaves the choice to Hex.
+    func language(of model: Model) -> String? {
+        if let current, current.model == model.id { return current.language }
+        if let recent = recents.first(where: { $0.model == model.id }) { return recent.language }
+        if model.id.hasPrefix("custom-"), model.languages.contains("ne") { return "ne" }
+        return model.languages.count == 1 ? model.languages[0] : nil
     }
 
-    @objc func swapModel() { hex(["model", "switch"]) }
+    func draw() {
+        guard let current else { return }
+        let nepali = current.language == "ne"
+        var text = nepali ? "ने" : current.language.uppercased()
+        let model = models.first { $0.id == current.model }
+        // With two models for one language, the language alone doesn't say which is on.
+        if let model, models.filter({ language(of: $0) == current.language }).count > 1 {
+            text += " " + (model.name.split(separator: " ").last ?? "")
+        }
+        pill.label.stringValue = text
+        pill.toolTip = "Hex: \(model?.name ?? current.model)"
+        pill.layer?.backgroundColor = (nepali ? NSColor.systemRed : .systemBlue).cgColor
+        panel.setContentSize(NSSize(width: max(36, pill.label.intrinsicContentSize.width + 16), height: 20))
+        place()
+    }
+
+    func openMenu() {
+        loadModels { [weak self] in
+            guard let self else { return }
+            let menu = makeMenu()
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: -6), in: pill)
+        }
+    }
+
+    func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        for model in models {
+            let code = language(of: model)
+            let name = code.flatMap { Locale.current.localizedString(forLanguageCode: $0) }
+            let row = NSMenuItem(title: name.map { "\(model.name) (\($0))" } ?? model.name,
+                                 action: #selector(pick), keyEquivalent: "")
+            row.target = self
+            row.representedObject = model.id
+            row.state = model.id == current?.model ? .on : .off
+            menu.addItem(row)
+        }
+        menu.addItem(.separator())
+        menu.addItem(NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate), keyEquivalent: ""))
+        return menu
+    }
+
+    @objc func pick(_ row: NSMenuItem) {
+        guard let model = models.first(where: { $0.id == row.representedObject as? String }),
+              let previous = current, model.id != previous.model
+        else { return }
+        let code = language(of: model)
+        pill.alphaValue = 0.5 // until the model has loaded
+        hex(["model", "use", model.id] + (code.map { ["--language", $0] } ?? [])) { [weak self] _, worked in
+            self?.pill.alphaValue = 1
+            // Hex's swap shortcut goes to one saved model. Save the one just left when the language
+            // changed, so the shortcut always swaps between the last model of each language.
+            guard worked, let code, code != previous.language,
+                  let other = try? JSONEncoder().encode(previous)
+            else { return }
+            hex(["settings", "set", "model_switch_other", String(decoding: other, as: UTF8.self)])
+        }
+    }
 }
 
 let app = NSApplication.shared

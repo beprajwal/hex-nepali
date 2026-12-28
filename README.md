@@ -89,7 +89,8 @@ hex settings set model_switch_hotkey control+command+n
 ### 5. Optional: see which language is on
 
 A small pill at the top of the screen shows the current dictation language: a red **ने** for Nepali
-and a blue **EN** for English. It changes once the new model has loaded.
+and a blue **EN** for English. With two Nepali models installed it also names the one in use, such as
+**ने turbo**. It changes once the new model has loaded.
 
 ```sh
 xcode-select --install       # only if you don't have the Command Line Tools
@@ -98,7 +99,11 @@ xcode-select --install       # only if you don't have the Command Line Tools
 
 This builds the pill from `menubar/HexLanguage.swift`, starts it, and starts it again at every
 login. It sits left of the notch, or in the middle of the menu bar on a screen without one. Click it
-for the model's full name and **Swap Model**, which needs step 4.
+to switch to any installed model.
+
+It works with any number of models. The shortcut from step 4 swaps between two, and the pill keeps
+those two useful: pick SraVaani from the pill, and the shortcut then swaps between SraVaani and
+English.
 
 To stop it until the next login, choose **Quit**. To remove it:
 
