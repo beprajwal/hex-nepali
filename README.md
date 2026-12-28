@@ -76,13 +76,13 @@ Then select **Romanize Nepali** in Hex's Output pane.
 
 ### 4. Optional: a shortcut to swap with English
 
-This makes Option+Shift+N swap between Nepali and Parakeet English. Parakeet must already be
+This makes Control+Command+N swap between Nepali and Parakeet English. Parakeet must already be
 downloaded.
 
 ```sh
 hex labs on model-switch-shortcut
 hex settings set model_switch_other '{"model":"parakeet_unified_en","language":"en"}'
-hex settings set model_switch_hotkey option+shift+n
+hex settings set model_switch_hotkey control+command+n
 ```
 
 ## Change a spelling
