@@ -10,8 +10,8 @@ computer, and get Romanized Nepali:
 
 There are three parts:
 
-- `scripts/convert.sh` converts one of AI Lab's two Nepali-English speech models to a GGUF file that
-  Hex can import.
+- Two Nepali-English speech models by AI Lab, converted so that Hex can import them. Get them from
+  GitHub or Hugging Face.
 - `hex/romanize.ts` is a Hex transform that turns Devanagari into casual Roman spelling and
   leaves English alone. Skip it if you want Devanagari.
 - `menubar/` is an optional pill at the top of the screen that shows which language is on.
@@ -40,25 +40,62 @@ model is more accurate. Many of the errors are numbers and symbols written anoth
 
 ## Set up
 
-### 1. Convert the model
+The easy way: give this prompt to your coding agent (Claude Code, Codex, or another one that can run
+commands on your Mac).
 
-You need [uv](https://docs.astral.sh/uv/), git, the Xcode Command Line Tools, and about 8 GB of
-free space.
-
-```sh
-./scripts/convert.sh turbo     # or: ./scripts/convert.sh sravaani
+```
+Set up Nepanglish dictation in Hex on my Mac following:
+https://github.com/beprajwal/hex-nepali/blob/main/SETUP.md
 ```
 
-The result is a GGUF file in `work/`. You can delete `work/` after the next step, because Hex
-keeps its own copy.
+Or do it yourself:
+
+You need a Mac with Hex and its `hex` command.
+
+### 1. Get this repository and a model
+
+```sh
+git clone https://github.com/beprajwal/hex-nepali
+cd hex-nepali
+```
+
+Then download one model, from GitHub or Hugging Face. The files are identical, and neither needs an
+account.
+
+**From GitHub** ([release page](https://github.com/beprajwal/hex-nepali/releases/tag/models-v1)):
+
+```sh
+# turbo, 886 MB
+curl -fL -o nepali-english-whisper-turbo-Q8_0.gguf https://github.com/beprajwal/hex-nepali/releases/download/models-v1/nepali-english-whisper-turbo-Q8_0.gguf
+
+# or sravaani, 524 MB
+curl -fL -o nepali-english-sravaani-Q8_0.gguf https://github.com/beprajwal/hex-nepali/releases/download/models-v1/nepali-english-sravaani-Q8_0.gguf
+```
+
+**From Hugging Face** ([turbo](https://huggingface.co/beprajwal/nepanglish-whisper-large-v3-turbo-GGUF),
+[sravaani](https://huggingface.co/beprajwal/nepanglish-sravaani-GGUF)):
+
+```sh
+# turbo, 886 MB
+curl -fL -o nepali-english-whisper-turbo-Q8_0.gguf https://huggingface.co/beprajwal/nepanglish-whisper-large-v3-turbo-GGUF/resolve/main/nepanglish-whisper-turbo-Q8_0.gguf
+
+# or sravaani, 524 MB
+curl -fL -o nepali-english-sravaani-Q8_0.gguf https://huggingface.co/beprajwal/nepanglish-sravaani-GGUF/resolve/main/nepanglish-sravaani-Q8_0.gguf
+```
 
 ### 2. Import it into Hex
 
 ```sh
-hex model import work/nepali-english-whisper-turbo-Q8_0.gguf --name "Nepanglish Whisper turbo"
-# or: hex model import work/nepali-english-sravaani-Q8_0.gguf --name "Nepanglish SraVaani"
-hex model use custom-<id> --language ne   # the id that import printed
+hex model import nepali-english-whisper-turbo-Q8_0.gguf --name "Nepanglish Whisper turbo"
+hex model use custom-41a9c9c8e93a5804 --language ne
+
+# or
+hex model import nepali-english-sravaani-Q8_0.gguf --name "Nepanglish SraVaani"
+hex model use custom-c6d13268c43551d8 --language ne
 ```
+
+The id comes from the file's contents, so it is the same for everyone. Hex keeps its own copy, so you
+can delete the download.
 
 ### 3. Add the romanizer
 
@@ -97,8 +134,9 @@ xcode-select --install       # only if you don't have the Command Line Tools
 ```
 
 This builds the pill from `menubar/HexLanguage.swift`, starts it, and starts it again at every
-login. It sits left of the notch, or in the middle of the menu bar on a screen without one. Click it
-to see which model is on or switch to any installed one.
+login. It starts out left of the notch, or in the middle of the menu bar on a screen without one. Drag
+it anywhere you like and it stays there. Click it to see which model is on or switch to any installed
+one.
 
 It works with any number of models. The shortcut from step 4 swaps between two, and the pill keeps
 those two useful: pick SraVaani from the pill, and the shortcut then swaps between SraVaani and
@@ -109,6 +147,18 @@ To stop it until the next login, choose **Quit**. To remove it:
 ```sh
 ./menubar/install.sh --uninstall
 ```
+
+## Convert a model yourself
+
+You don't need this to use the released files. It downloads AI Lab's original model from Hugging Face
+(no account needed) and produces the same file, byte for byte:
+
+```sh
+./scripts/convert.sh turbo     # or: ./scripts/convert.sh sravaani
+```
+
+You need [uv](https://docs.astral.sh/uv/), git, the Xcode Command Line Tools, and about 8 GB of free
+space. The result is a GGUF file in `work/`.
 
 ## Change a spelling
 
@@ -147,8 +197,9 @@ The base models are OpenAI's
 
 ## Licenses
 
-The code here is [MIT](LICENSE). The models are not part of this repository. They are licensed
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so the models and files converted
-from them are for non-commercial use only.
+The code here is [MIT](LICENSE). The models are not: the originals and the converted files
+are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), so they are for
+non-commercial use only, with credit to AI Lab. The conversion changed the file format, quantized the
+weights to Q8_0, and left out SraVaani's extra CTC head.
 
 This project is not affiliated with Hex or AI Lab.
