@@ -139,17 +139,10 @@ final class App: NSObject, NSApplicationDelegate {
     func draw() {
         guard let current else { return }
         let nepali = current.language == "ne"
-        var text = nepali ? "ने" : current.language.uppercased()
         let model = models.first { $0.id == current.model }
-        // With two models for one language, the language alone doesn't say which is on.
-        if let model, models.filter({ language(of: $0) == current.language }).count > 1 {
-            text += " " + (model.name.split(separator: " ").last ?? "")
-        }
-        pill.label.stringValue = text
+        pill.label.stringValue = nepali ? "ने" : current.language.uppercased()
         pill.toolTip = "Hex: \(model?.name ?? current.model)"
         pill.layer?.backgroundColor = (nepali ? NSColor.systemRed : .systemBlue).cgColor
-        panel.setContentSize(NSSize(width: max(36, pill.label.intrinsicContentSize.width + 16), height: 20))
-        place()
     }
 
     func openMenu() {
