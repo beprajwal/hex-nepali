@@ -37,11 +37,10 @@ func hex(_ arguments: [String], then done: @escaping (Data, Bool) -> Void = { _,
     }
 }
 
-/// A colored pill that can be dragged, and calls `onClick` when it is only clicked.
+/// A colored pill that calls `onClick` when it is clicked.
 final class Pill: NSView {
     let label = NSTextField(labelWithString: "?")
     var onClick: () -> Void = {}
-    var onDrop: () -> Void = {}
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -61,21 +60,7 @@ final class Pill: NSView {
 
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 
-    override func mouseDown(with _: NSEvent) {
-        guard let window else { return }
-        let start = NSEvent.mouseLocation
-        let origin = window.frame.origin
-        var dragged = false
-        while let event = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]),
-              event.type == .leftMouseDragged {
-            let mouse = NSEvent.mouseLocation
-            dragged = dragged || hypot(mouse.x - start.x, mouse.y - start.y) > 3
-            if dragged {
-                window.setFrameOrigin(NSPoint(x: origin.x + mouse.x - start.x, y: origin.y + mouse.y - start.y))
-            }
-        }
-        dragged ? onDrop() : onClick()
-    }
+    override func mouseDown(with _: NSEvent) { onClick() }
 }
 
 final class App: NSObject, NSApplicationDelegate {
@@ -89,19 +74,16 @@ final class App: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         pill.onClick = { [weak self] in self?.openMenu() }
-        pill.onDrop = { [weak self] in
-            guard let self else { return }
-            UserDefaults.standard.set(NSStringFromPoint(panel.frame.origin), forKey: "position")
-            place()
-        }
         panel.contentView = pill
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = false // the shadow draws a dark rim around the pill
         panel.level = .statusBar
         panel.hidesOnDeactivate = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenNone, .ignoresCycle]
         place()
+        // Only here: bringing it forward again on a screen change would show it over a full-screen app.
+        panel.orderFrontRegardless()
         NotificationCenter.default.addObserver(
             self, selector: #selector(place), name: NSApplication.didChangeScreenParametersNotification, object: nil)
 
@@ -111,36 +93,15 @@ final class App: NSObject, NSApplicationDelegate {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    /// Where the pill was dropped. Until it is moved, or when that screen is gone: in the menu bar
-    /// just left of the notch, or centered on a screen without one. A normal menu bar icon won't do:
-    /// when the bar is full, macOS hides the extra icons behind the notch.
+    /// In the menu bar just right of the notch, clear of the app menus on its left, or centered on a
+    /// screen without one. A normal menu bar icon won't do: when the bar is full, macOS hides the
+    /// extra icons behind the notch.
     @objc func place() {
-        let size = panel.frame.size
-        if let saved = UserDefaults.standard.string(forKey: "position") {
-            let frame = NSRect(origin: NSPointFromString(saved), size: size)
-            if let screen = NSScreen.screens.first(where: { $0.frame.intersects(frame) }) {
-                panel.setFrameOrigin(visible(frame, on: screen))
-                panel.orderFrontRegardless()
-                return
-            }
-        }
         guard let screen = NSScreen.screens.first else { return }
+        let size = panel.frame.size
         let bar = max(screen.safeAreaInsets.top, 24)
-        let x = screen.auxiliaryTopLeftArea.map { $0.maxX - size.width - 6 } ?? screen.frame.midX - size.width / 2
+        let x = screen.auxiliaryTopRightArea.map { $0.minX + 6 } ?? screen.frame.midX - size.width / 2
         panel.setFrameOrigin(NSPoint(x: x, y: screen.frame.maxY - (bar + size.height) / 2))
-        panel.orderFrontRegardless()
-    }
-
-    /// Keeps a dropped pill whole on the screen and out from under the notch.
-    func visible(_ frame: NSRect, on screen: NSScreen) -> NSPoint {
-        var x = min(max(frame.minX, screen.frame.minX), screen.frame.maxX - frame.width)
-        let y = min(max(frame.minY, screen.frame.minY), screen.frame.maxY - frame.height)
-        if let left = screen.auxiliaryTopLeftArea?.maxX, let right = screen.auxiliaryTopRightArea?.minX,
-           y + frame.height > screen.frame.maxY - screen.safeAreaInsets.top,
-           x + frame.width > left, x < right {
-            x = x + frame.width / 2 < (left + right) / 2 ? left - frame.width - 6 : right + 6
-        }
-        return NSPoint(x: x, y: y)
     }
 
     /// Hex saves the selection once the new model has loaded, so this follows the real state.

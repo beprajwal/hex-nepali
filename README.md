@@ -164,9 +164,8 @@ xcode-select --install       # only if you don't have the Command Line Tools
 ```
 
 This builds the pill from `menubar/HexLanguage.swift`, starts it, and starts it again at every
-login. It starts out left of the notch, or in the middle of the menu bar on a screen without one. Drag
-it anywhere you like and it stays there. Click it to see which model is on or switch to any installed
-one.
+login. It sits just right of the notch, or in the middle of the menu bar on a screen without one, and
+hides in full screen. Click it to see which model is on or switch to any installed one.
 
 It works with any number of models. The shortcut from step 4 swaps between two, and the pill keeps
 those two useful: pick SraVaani from the pill, and the shortcut then swaps between SraVaani and

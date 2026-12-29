@@ -136,6 +136,6 @@ Ask the user to dictate a mixed sentence into any text field, such as "maile hij
 thiye". Then tell them:
 
 - The step 5 shortcut swaps between Nepali and English.
-- On a Mac, clicking the pill shows every model, and dragging it moves it. On Linux and Windows, Hex's
+- On a Mac, clicking the pill shows every model. On Linux and Windows, Hex's
   tray menu lists the models.
 - To undo: pick another model in Hex, and on a Mac run `./menubar/install.sh --uninstall`.
